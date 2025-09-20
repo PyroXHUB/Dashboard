@@ -1,0 +1,70 @@
+--// SERVICES
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+
+--// MODULES
+local ClientData = require(ReplicatedStorage.ClientModules.Core.ClientData)
+
+--// CONFIG
+local player = Players.LocalPlayer
+local pets = ClientData.get_data()[player.Name].inventory.pets
+local reportUrl = "https://38aab29f-69e1-4b75-b8cf-5ae4d46a94d4-00-27861eo6lv50v.sisko.replit.dev/report"
+
+--// TRACKED PETS
+local trackedPets = {
+    "aztec_egg_2025_aztec_egg",
+    "aztec_egg_2025_golden_lynx",
+    "aztec_egg_2025_ehecatl",
+    "aztec_egg_2025_temple_friend",
+    "aztec_egg_2025_winged_snake",
+    "ice_dimension_2025_snowy_mammoth",
+    "ice_dimension_2025_icy_porcupine",
+    "ice_dimension_2025_chilly_penguin"
+}
+
+--// FUNCTION: count pets
+local function CountPets()
+    local counts = {}
+    for _, petName in ipairs(trackedPets) do
+        counts[petName] = 0
+    end
+
+    for _, v in pairs(pets) do
+        local kind = v.kind or ""
+        if counts[kind] ~= nil then
+            counts[kind] += 1
+        end
+    end
+
+    return counts
+end
+
+--// FUNCTION: send report
+local function SendReport()
+    local data = CountPets()
+    data.account = player.Name
+
+    local json = HttpService:JSONEncode(data)
+
+    local success, err = pcall(function()
+        (syn and syn.request or http_request or request)({
+            Url = reportUrl,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = json
+        })
+    end)
+
+    if success then
+        print("✅ Report sent for " .. player.Name)
+    else
+        warn("❌ Failed to send report: " .. tostring(err))
+    end
+end
+
+--// LOOP: send every 5 minutes
+while true do
+    SendReport()
+    task.wait(5 * 60) -- 5 minutes
+end
